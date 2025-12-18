@@ -129,3 +129,37 @@ teardown_mock_session_dir() {
   [ -z "$result" ]
   teardown_mock_session_dir
 }
+
+# ============================================================
+# Token Calculation Tests (TDD for context_usage_cli-ka7)
+# ============================================================
+
+FIXTURES="$BATS_TEST_DIRNAME/fixtures"
+
+@test "calculate_tokens sums all token fields from last assistant message" {
+  source "$SCRIPT"
+  # sample-session.jsonl last assistant: 2000 + 8000 + 5000 + 1000 = 16000
+  result=$(calculate_tokens "$FIXTURES/sample-session.jsonl")
+  [ "$result" -eq 16000 ]
+}
+
+@test "calculate_tokens works with agent session file" {
+  source "$SCRIPT"
+  # agent-session.jsonl: 500 + 2000 + 1000 + 200 = 3700
+  result=$(calculate_tokens "$FIXTURES/agent-session.jsonl")
+  [ "$result" -eq 3700 ]
+}
+
+@test "calculate_tokens works with haiku model" {
+  source "$SCRIPT"
+  # haiku-session.jsonl: 100 + 500 + 200 + 50 = 850
+  result=$(calculate_tokens "$FIXTURES/haiku-session.jsonl")
+  [ "$result" -eq 850 ]
+}
+
+@test "calculate_tokens returns 0 when no assistant messages" {
+  source "$SCRIPT"
+  # empty-usage.jsonl has no assistant messages
+  result=$(calculate_tokens "$FIXTURES/empty-usage.jsonl")
+  [ "$result" -eq 0 ]
+}

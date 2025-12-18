@@ -77,6 +77,27 @@ resolve_session_file() {
   echo ""
 }
 
+# Calculate total tokens from session file
+# Sums: input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens
+calculate_tokens() {
+  local session_file="$1"
+
+  # Get last assistant message and sum all token fields
+  # Using tac to read file in reverse, grep for assistant, take first match (last in file)
+  local tokens
+  tokens=$(tac "$session_file" 2>/dev/null | \
+    grep '"type":"assistant"' | \
+    head -1 | \
+    jq -r '.message.usage | (.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0) + (.output_tokens // 0)' 2>/dev/null)
+
+  # Return 0 if no assistant messages found or jq failed
+  if [[ -z "$tokens" || "$tokens" == "null" ]]; then
+    echo "0"
+  else
+    echo "$tokens"
+  fi
+}
+
 # ============================================================
 # Main
 # ============================================================
