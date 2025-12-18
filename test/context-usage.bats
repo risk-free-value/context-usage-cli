@@ -301,3 +301,52 @@ FIXTURES="$BATS_TEST_DIRNAME/fixtures"
   run check_dependencies
   [ "$status" -eq 0 ]
 }
+
+# ============================================================
+# Integration Tests per Design Doc Test Plan (context_usage_cli-azt)
+# ============================================================
+# Test Plan from docs/plans/2025-12-18-context-usage-design.md:
+# 1. Main session + hook - covered by tests 27-28 (env var path)
+# 2. Main session - no hook - covered by test 10 (heuristic)
+# 3. Single subagent - covered by test 11 (agent file detection)
+# 4. Sequential subagents - covered by heuristic behavior
+# 5. Concurrent subagents (7) - DEFERRED (probe not implemented)
+# 6. Stale file rejection - covered by test 11
+# 7. JSON output format - covered by tests 25, 28
+# 8. Error handling - covered by tests 29-34
+
+@test "INTEGRATION: end-to-end with real fixture produces valid output" {
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/sample-session.jsonl"
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  # Verify format: "Context: X / Y tokens (Z%)"
+  [[ "$output" =~ ^Context:\ [0-9]+\ /\ [0-9]+\ tokens\ \([0-9.]+%\)$ ]]
+}
+
+@test "INTEGRATION: JSON output is valid JSON with required fields" {
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/sample-session.jsonl"
+  result=$("$SCRIPT" --json)
+  # Verify it's valid JSON with required fields using jq
+  echo "$result" | jq -e '.tokens and .limit and .percent' > /dev/null
+}
+
+@test "INTEGRATION: debug mode shows all required fields" {
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/sample-session.jsonl"
+  run "$SCRIPT" --debug
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "Resolution:" ]]
+  [[ "$output" =~ "Session file:" ]]
+  [[ "$output" =~ "Model:" ]]
+  [[ "$output" =~ "Limit:" ]]
+  [[ "$output" =~ "Tokens:" ]]
+  [[ "$output" =~ "Percent:" ]]
+}
+
+@test "INTEGRATION: different models produce correct token counts" {
+  # Test with haiku fixture
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/haiku-session.jsonl"
+  run "$SCRIPT" --json
+  [ "$status" -eq 0 ]
+  # haiku: 100 + 500 + 200 + 50 = 850
+  [[ "$output" =~ '"tokens":850' ]]
+}
