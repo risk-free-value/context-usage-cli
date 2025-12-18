@@ -209,3 +209,49 @@ FIXTURES="$BATS_TEST_DIRNAME/fixtures"
   result=$(get_model_limit "unknown-model-xyz")
   [ "$result" -eq 200000 ]
 }
+
+# ============================================================
+# Output Formatting Tests (TDD for context_usage_cli-cgz)
+# ============================================================
+
+@test "format_output produces human readable format by default" {
+  source "$SCRIPT"
+  JSON_MODE=false
+  DEBUG_MODE=false
+  result=$(format_output 16000 200000 8.0 "" "" "")
+  [ "$result" = "Context: 16000 / 200000 tokens (8.0%)" ]
+}
+
+@test "format_output produces JSON when JSON_MODE=true" {
+  source "$SCRIPT"
+  JSON_MODE=true
+  DEBUG_MODE=false
+  result=$(format_output 16000 200000 8.0 "" "" "")
+  [ "$result" = '{"tokens":16000,"limit":200000,"percent":8.0}' ]
+}
+
+@test "format_output shows debug info when DEBUG_MODE=true" {
+  source "$SCRIPT"
+  JSON_MODE=false
+  DEBUG_MODE=true
+  result=$(format_output 16000 200000 8.0 "heuristic" "/path/to/session.jsonl" "claude-opus-4-5")
+  [[ "$result" =~ "Resolution: heuristic" ]]
+  [[ "$result" =~ "Session file: /path/to/session.jsonl" ]]
+  [[ "$result" =~ "Model: claude-opus-4-5" ]]
+  [[ "$result" =~ "Tokens: 16000" ]]
+}
+
+@test "full script outputs correct format with fixture" {
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/sample-session.jsonl"
+  run "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ "Context: 16000 / 200000 tokens (8.0%)" ]]
+}
+
+@test "full script outputs JSON with --json flag" {
+  export CLAUDE_SESSION_ID="$BATS_TEST_DIRNAME/fixtures/sample-session.jsonl"
+  run "$SCRIPT" --json
+  [ "$status" -eq 0 ]
+  [[ "$output" =~ '"tokens":16000' ]]
+  [[ "$output" =~ '"limit":200000' ]]
+}

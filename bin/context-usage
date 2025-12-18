@@ -130,6 +130,32 @@ get_model_limit() {
   esac
 }
 
+# Format output based on mode
+# Args: tokens limit percent resolution_method session_file model
+format_output() {
+  local tokens="$1"
+  local limit="$2"
+  local percent="$3"
+  local resolution="$4"
+  local session_file="$5"
+  local model="$6"
+
+  if [[ "$DEBUG_MODE" == "true" ]]; then
+    cat <<EOF
+Resolution: ${resolution:-unknown}
+Session file: ${session_file:-unknown}
+Model: ${model:-unknown}
+Limit: $limit
+Tokens: $tokens
+Percent: $percent
+EOF
+  elif [[ "$JSON_MODE" == "true" ]]; then
+    printf '{"tokens":%d,"limit":%d,"percent":%s}\n' "$tokens" "$limit" "$percent"
+  else
+    printf 'Context: %d / %d tokens (%s%%)\n' "$tokens" "$limit" "$percent"
+  fi
+}
+
 # ============================================================
 # Main
 # ============================================================
@@ -159,8 +185,38 @@ main() {
     esac
   done
 
-  # Main logic (skeleton - to be implemented)
-  error_exit "No session found"
+  # Determine resolution method
+  local resolution_method="heuristic"
+  if [[ -n "${CLAUDE_SESSION_ID:-}" ]]; then
+    resolution_method="env_var"
+  fi
+
+  # Get session path and resolve session file
+  local session_path
+  session_path=$(get_session_path)
+
+  local session_file
+  session_file=$(resolve_session_file "$session_path")
+
+  if [[ -z "$session_file" || ! -f "$session_file" ]]; then
+    error_exit "No session found"
+  fi
+
+  # Calculate tokens and get model info
+  local tokens model limit percent
+  tokens=$(calculate_tokens "$session_file")
+  model=$(get_model "$session_file")
+  limit=$(get_model_limit "$model")
+
+  # Calculate percentage using bc for floating point
+  if [[ "$limit" -gt 0 ]]; then
+    percent=$(echo "scale=1; $tokens * 100 / $limit" | bc)
+  else
+    percent="0.0"
+  fi
+
+  # Output result
+  format_output "$tokens" "$limit" "$percent" "$resolution_method" "$session_file" "$model"
 }
 
 # Only run main if script is executed directly (not sourced)
