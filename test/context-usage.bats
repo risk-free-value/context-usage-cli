@@ -55,3 +55,77 @@ SCRIPT="$BATS_TEST_DIRNAME/../bin/context-usage"
   result=$(get_session_path)
   [[ "$result" =~ \.claude/projects/- ]]
 }
+
+# ============================================================
+# Session Identity Resolution Tests (TDD for context_usage_cli-am3)
+# ============================================================
+
+setup_mock_session_dir() {
+  # Create a mock session directory structure
+  export MOCK_SESSION_DIR="$BATS_TMPDIR/mock-claude-sessions-$$"
+  mkdir -p "$MOCK_SESSION_DIR"
+}
+
+teardown_mock_session_dir() {
+  rm -rf "$MOCK_SESSION_DIR"
+}
+
+@test "resolve_session_file uses CLAUDE_SESSION_ID env var when set" {
+  source "$SCRIPT"
+  setup_mock_session_dir
+
+  # Create a session file
+  local session_file="$MOCK_SESSION_DIR/abc123.jsonl"
+  echo '{"type":"summary"}' > "$session_file"
+
+  export CLAUDE_SESSION_ID="$session_file"
+  result=$(resolve_session_file "$MOCK_SESSION_DIR")
+
+  [ "$result" = "$session_file" ]
+  teardown_mock_session_dir
+}
+
+@test "resolve_session_file finds most recent non-agent file when no env var" {
+  source "$SCRIPT"
+  setup_mock_session_dir
+
+  # Create session files with different timestamps
+  echo '{"type":"summary"}' > "$MOCK_SESSION_DIR/old-session.jsonl"
+  sleep 0.1
+  echo '{"type":"summary"}' > "$MOCK_SESSION_DIR/new-session.jsonl"
+
+  unset CLAUDE_SESSION_ID
+  result=$(resolve_session_file "$MOCK_SESSION_DIR")
+
+  [ "$result" = "$MOCK_SESSION_DIR/new-session.jsonl" ]
+  teardown_mock_session_dir
+}
+
+@test "resolve_session_file prefers agent file when recently modified" {
+  source "$SCRIPT"
+  setup_mock_session_dir
+
+  # Create an old main session and a recent agent session
+  echo '{"type":"summary"}' > "$MOCK_SESSION_DIR/main-session.jsonl"
+  touch -t 202401010000 "$MOCK_SESSION_DIR/main-session.jsonl"  # Old timestamp
+  sleep 0.1
+  echo '{"type":"summary"}' > "$MOCK_SESSION_DIR/agent-xyz789.jsonl"
+
+  unset CLAUDE_SESSION_ID
+  result=$(resolve_session_file "$MOCK_SESSION_DIR")
+
+  # Should find the most recent file (agent file)
+  [ "$result" = "$MOCK_SESSION_DIR/agent-xyz789.jsonl" ]
+  teardown_mock_session_dir
+}
+
+@test "resolve_session_file returns empty when no session files exist" {
+  source "$SCRIPT"
+  setup_mock_session_dir
+
+  unset CLAUDE_SESSION_ID
+  result=$(resolve_session_file "$MOCK_SESSION_DIR")
+
+  [ -z "$result" ]
+  teardown_mock_session_dir
+}

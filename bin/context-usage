@@ -52,6 +52,31 @@ get_session_path() {
   echo "$HOME/.claude/projects/-$converted"
 }
 
+# Resolve which session file to use
+# Priority: 1) CLAUDE_SESSION_ID env var, 2) most recent *.jsonl in session dir
+resolve_session_file() {
+  local session_dir="$1"
+
+  # Priority 1: Use env var if set
+  if [[ -n "${CLAUDE_SESSION_ID:-}" ]]; then
+    echo "$CLAUDE_SESSION_ID"
+    return 0
+  fi
+
+  # Priority 2: Find most recent *.jsonl file
+  local most_recent
+  most_recent=$(find "$session_dir" -maxdepth 1 -name "*.jsonl" -type f 2>/dev/null | \
+    xargs ls -t 2>/dev/null | head -1)
+
+  if [[ -n "$most_recent" ]]; then
+    echo "$most_recent"
+    return 0
+  fi
+
+  # No session found - return empty
+  echo ""
+}
+
 # ============================================================
 # Main
 # ============================================================
