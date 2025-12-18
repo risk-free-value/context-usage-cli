@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# context-usage - Report current context/token usage for Claude Code sessions
+#
+# Usage: context-usage [--json] [--debug] [--help]
+#
+
+set -euo pipefail
+
+show_help() {
+  cat <<'EOF'
+Usage: context-usage [OPTIONS]
+
+Report current context/token usage for Claude Code sessions.
+
+Options:
+  --json     Output in JSON format
+  --debug    Show resolution path and details
+  --help     Show this help message
+
+Output:
+  Default:   Context: 144000 / 200000 tokens (72.0%)
+  JSON:      {"tokens":144000,"limit":200000,"percent":72.0}
+EOF
+}
+
+error_exit() {
+  local msg="$1"
+  if [[ "${JSON_MODE:-}" == "true" ]]; then
+    printf '{"error":"%s"}\n' "$msg"
+  else
+    echo "Error: $msg" >&2
+  fi
+  exit 1
+}
+
+# Parse arguments
+JSON_MODE=false
+DEBUG_MODE=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --json)
+      JSON_MODE=true
+      shift
+      ;;
+    --debug)
+      DEBUG_MODE=true
+      shift
+      ;;
+    --help)
+      show_help
+      exit 0
+      ;;
+    *)
+      error_exit "Unknown option: $1"
+      ;;
+  esac
+done
+
+# Main logic (skeleton - to be implemented)
+error_exit "No session found"

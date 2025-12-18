@@ -1,0 +1,5 @@
+{"type":"summary","sessionId":"test-session-001","version":"2.0.37"}
+{"type":"user","uuid":"user-msg-001","message":{"role":"user","content":"Hello"}}
+{"type":"assistant","uuid":"asst-msg-001","message":{"model":"claude-opus-4-5-20251101","role":"assistant","content":[{"type":"text","text":"Hello!"}],"usage":{"input_tokens":1000,"cache_creation_input_tokens":5000,"cache_read_input_tokens":3000,"output_tokens":500}}}
+{"type":"user","uuid":"user-msg-002","message":{"role":"user","content":"Tell me more"}}
+{"type":"assistant","uuid":"asst-msg-002","message":{"model":"claude-opus-4-5-20251101","role":"assistant","content":[{"type":"text","text":"More details..."}],"usage":{"input_tokens":2000,"cache_creation_input_tokens":8000,"cache_read_input_tokens":5000,"output_tokens":1000}}}

@@ -1,0 +1,3 @@
+{"type":"summary","sessionId":"agent-abc123","version":"2.0.37"}
+{"type":"user","uuid":"user-001","message":{"role":"user","content":"Search for files"}}
+{"type":"assistant","uuid":"asst-001","message":{"model":"claude-sonnet-4-20250514","role":"assistant","content":[{"type":"text","text":"Searching..."}],"usage":{"input_tokens":500,"cache_creation_input_tokens":2000,"cache_read_input_tokens":1000,"output_tokens":200}}}

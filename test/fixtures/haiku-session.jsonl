@@ -1,0 +1,2 @@
+{"type":"summary","sessionId":"haiku-session-001","version":"2.0.37"}
+{"type":"assistant","uuid":"asst-001","message":{"model":"claude-haiku-4-20250514","role":"assistant","content":[{"type":"text","text":"Quick response"}],"usage":{"input_tokens":100,"cache_creation_input_tokens":500,"cache_read_input_tokens":200,"output_tokens":50}}}
