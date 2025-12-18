@@ -98,6 +98,38 @@ calculate_tokens() {
   fi
 }
 
+# Extract model name from session file
+get_model() {
+  local session_file="$1"
+
+  # Get model from last assistant message
+  local model
+  model=$(tac "$session_file" 2>/dev/null | \
+    grep '"type":"assistant"' | \
+    head -1 | \
+    jq -r '.message.model // empty' 2>/dev/null)
+
+  echo "$model"
+}
+
+# Get context limit for a model
+# Currently all Claude 4 models have 200k context
+get_model_limit() {
+  local model="$1"
+
+  # All current models have 200k context
+  # Ready to extend when 1M context models arrive
+  case "$model" in
+    claude-opus-4-5*|claude-sonnet-4*|claude-haiku-4*)
+      echo "200000"
+      ;;
+    *)
+      # Default to 200k for unknown models
+      echo "200000"
+      ;;
+  esac
+}
+
 # ============================================================
 # Main
 # ============================================================

@@ -163,3 +163,49 @@ FIXTURES="$BATS_TEST_DIRNAME/fixtures"
   result=$(calculate_tokens "$FIXTURES/empty-usage.jsonl")
   [ "$result" -eq 0 ]
 }
+
+# ============================================================
+# Model Limit Mapping Tests (TDD for context_usage_cli-jc4)
+# ============================================================
+
+@test "get_model extracts model from opus session" {
+  source "$SCRIPT"
+  result=$(get_model "$FIXTURES/sample-session.jsonl")
+  [ "$result" = "claude-opus-4-5-20251101" ]
+}
+
+@test "get_model extracts model from sonnet session" {
+  source "$SCRIPT"
+  result=$(get_model "$FIXTURES/agent-session.jsonl")
+  [ "$result" = "claude-sonnet-4-20250514" ]
+}
+
+@test "get_model extracts model from haiku session" {
+  source "$SCRIPT"
+  result=$(get_model "$FIXTURES/haiku-session.jsonl")
+  [ "$result" = "claude-haiku-4-20250514" ]
+}
+
+@test "get_model_limit returns 200000 for opus" {
+  source "$SCRIPT"
+  result=$(get_model_limit "claude-opus-4-5-20251101")
+  [ "$result" -eq 200000 ]
+}
+
+@test "get_model_limit returns 200000 for sonnet" {
+  source "$SCRIPT"
+  result=$(get_model_limit "claude-sonnet-4-20250514")
+  [ "$result" -eq 200000 ]
+}
+
+@test "get_model_limit returns 200000 for haiku" {
+  source "$SCRIPT"
+  result=$(get_model_limit "claude-haiku-4-20250514")
+  [ "$result" -eq 200000 ]
+}
+
+@test "get_model_limit returns 200000 for unknown model" {
+  source "$SCRIPT"
+  result=$(get_model_limit "unknown-model-xyz")
+  [ "$result" -eq 200000 ]
+}
