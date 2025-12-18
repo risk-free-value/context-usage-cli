@@ -60,11 +60,12 @@ check_dependencies() {
 
 # Convert a directory path to Claude's session storage path
 # /foo/bar → ~/.claude/projects/-foo-bar
+# Note: Claude Code converts underscores to hyphens in session paths
 get_session_path() {
   local dir="${1:-$(pwd)}"
   local converted
-  # Replace leading / with nothing, then all / with -
-  converted=$(echo "$dir" | sed 's|^/||' | sed 's|/|-|g')
+  # Replace leading / with nothing, then all / with -, then all _ with -
+  converted=$(echo "$dir" | sed 's|^/||' | sed 's|/|-|g' | sed 's|_|-|g')
   echo "$HOME/.claude/projects/-$converted"
 }
 
@@ -75,7 +76,12 @@ resolve_session_file() {
 
   # Priority 1: Use env var if set
   if [[ -n "${CLAUDE_SESSION_ID:-}" ]]; then
-    echo "$CLAUDE_SESSION_ID"
+    # If it's a full path, use directly; otherwise construct path from session_dir
+    if [[ "$CLAUDE_SESSION_ID" == /* ]]; then
+      echo "$CLAUDE_SESSION_ID"
+    else
+      echo "${session_dir}/${CLAUDE_SESSION_ID}.jsonl"
+    fi
     return 0
   fi
 

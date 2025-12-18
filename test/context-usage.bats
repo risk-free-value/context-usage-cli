@@ -56,6 +56,12 @@ SCRIPT="$BATS_TEST_DIRNAME/../bin/context-usage"
   [[ "$result" =~ \.claude/projects/- ]]
 }
 
+@test "get_session_path converts underscores to hyphens" {
+  source "$SCRIPT"
+  result=$(get_session_path "/Users/0x/projects/context_usage_cli")
+  [ "$result" = "$HOME/.claude/projects/-Users-0x-projects-context-usage-cli" ]
+}
+
 # ============================================================
 # Session Identity Resolution Tests (TDD for context_usage_cli-am3)
 # ============================================================
@@ -70,7 +76,7 @@ teardown_mock_session_dir() {
   rm -rf "$MOCK_SESSION_DIR"
 }
 
-@test "resolve_session_file uses CLAUDE_SESSION_ID env var when set" {
+@test "resolve_session_file uses CLAUDE_SESSION_ID env var when set to full path" {
   source "$SCRIPT"
   setup_mock_session_dir
 
@@ -82,6 +88,21 @@ teardown_mock_session_dir() {
   result=$(resolve_session_file "$MOCK_SESSION_DIR")
 
   [ "$result" = "$session_file" ]
+  teardown_mock_session_dir
+}
+
+@test "resolve_session_file constructs path when CLAUDE_SESSION_ID is just UUID" {
+  source "$SCRIPT"
+  setup_mock_session_dir
+
+  # Create a session file with UUID-style name
+  local session_id="abc123-def456"
+  echo '{"type":"summary"}' > "$MOCK_SESSION_DIR/${session_id}.jsonl"
+
+  export CLAUDE_SESSION_ID="$session_id"
+  result=$(resolve_session_file "$MOCK_SESSION_DIR")
+
+  [ "$result" = "$MOCK_SESSION_DIR/${session_id}.jsonl" ]
   teardown_mock_session_dir
 }
 
