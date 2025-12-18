@@ -5,12 +5,11 @@ CLI tool that reports current context/token usage for Claude Code sessions.
 ## Installation
 
 ```bash
-# Clone and add to PATH
-git clone https://github.com/YOUR_USERNAME/context-usage-cli.git
-export PATH="$PATH:$(pwd)/context-usage-cli/bin"
+curl -o ~/.local/bin/context-usage https://raw.githubusercontent.com/risk-free-value/context-usage-cli/main/bin/context-usage
+chmod +x ~/.local/bin/context-usage
 ```
 
-Requires: `jq`, `bc`
+Requires: `jq`, `bc` (pre-installed on macOS)
 
 ## Usage
 
