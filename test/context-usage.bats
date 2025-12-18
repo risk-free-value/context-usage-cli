@@ -255,3 +255,49 @@ FIXTURES="$BATS_TEST_DIRNAME/fixtures"
   [[ "$output" =~ '"tokens":16000' ]]
   [[ "$output" =~ '"limit":200000' ]]
 }
+
+# ============================================================
+# Error Handling Tests (TDD for context_usage_cli-a8o)
+# ============================================================
+
+@test "error_exit returns exit code 1" {
+  source "$SCRIPT"
+  JSON_MODE=false
+  run bash -c "source '$SCRIPT' && error_exit 'test error'"
+  [ "$status" -eq 1 ]
+}
+
+@test "error_exit outputs to stderr in human mode" {
+  source "$SCRIPT"
+  JSON_MODE=false
+  # Capture stderr separately
+  result=$(bash -c "source '$SCRIPT' && JSON_MODE=false && error_exit 'test error' 2>&1" || true)
+  [[ "$result" =~ "Error: test error" ]]
+}
+
+@test "error_exit outputs JSON in JSON mode" {
+  result=$(bash -c "source '$SCRIPT' && JSON_MODE=true && error_exit 'test error'" 2>&1 || true)
+  [[ "$result" =~ '{"error":"test error"}' ]]
+}
+
+@test "script exits 1 with JSON error when no session in JSON mode" {
+  cd "$BATS_TMPDIR"
+  unset CLAUDE_SESSION_ID
+  run "$SCRIPT" --json
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ '{"error":' ]]
+}
+
+@test "script handles nonexistent session file gracefully" {
+  export CLAUDE_SESSION_ID="/nonexistent/path/session.jsonl"
+  run "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ "No session found" ]] || [[ "$output" =~ "error" ]]
+}
+
+@test "check_dependencies verifies jq is available" {
+  source "$SCRIPT"
+  # jq should be available on this system
+  run check_dependencies
+  [ "$status" -eq 0 ]
+}

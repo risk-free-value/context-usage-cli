@@ -38,6 +38,22 @@ error_exit() {
   exit 1
 }
 
+check_dependencies() {
+  local missing=()
+
+  if ! command -v jq &>/dev/null; then
+    missing+=("jq")
+  fi
+
+  if ! command -v bc &>/dev/null; then
+    missing+=("bc")
+  fi
+
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    error_exit "Missing required dependencies: ${missing[*]}"
+  fi
+}
+
 # ============================================================
 # Core Functions
 # ============================================================
@@ -184,6 +200,9 @@ main() {
         ;;
     esac
   done
+
+  # Check required dependencies
+  check_dependencies
 
   # Determine resolution method
   local resolution_method="heuristic"
