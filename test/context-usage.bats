@@ -26,3 +26,32 @@ SCRIPT="$BATS_TEST_DIRNAME/../bin/context-usage"
   run "$SCRIPT"
   [ "$status" -eq 1 ]
 }
+
+# ============================================================
+# Project Directory Detection Tests (TDD for context_usage_cli-iia)
+# ============================================================
+
+@test "get_session_path converts /foo/bar to correct path" {
+  source "$SCRIPT"
+  result=$(get_session_path "/foo/bar")
+  [ "$result" = "$HOME/.claude/projects/-foo-bar" ]
+}
+
+@test "get_session_path converts deep path correctly" {
+  source "$SCRIPT"
+  result=$(get_session_path "/Users/test/projects/myapp")
+  [ "$result" = "$HOME/.claude/projects/-Users-test-projects-myapp" ]
+}
+
+@test "get_session_path handles root directory" {
+  source "$SCRIPT"
+  result=$(get_session_path "/")
+  [ "$result" = "$HOME/.claude/projects/-" ]
+}
+
+@test "get_session_path uses pwd when no argument given" {
+  source "$SCRIPT"
+  cd /tmp
+  result=$(get_session_path)
+  [[ "$result" =~ \.claude/projects/- ]]
+}

@@ -7,6 +7,10 @@
 
 set -euo pipefail
 
+# ============================================================
+# Helper Functions
+# ============================================================
+
 show_help() {
   cat <<'EOF'
 Usage: context-usage [OPTIONS]
@@ -34,29 +38,54 @@ error_exit() {
   exit 1
 }
 
-# Parse arguments
-JSON_MODE=false
-DEBUG_MODE=false
+# ============================================================
+# Core Functions
+# ============================================================
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --json)
-      JSON_MODE=true
-      shift
-      ;;
-    --debug)
-      DEBUG_MODE=true
-      shift
-      ;;
-    --help)
-      show_help
-      exit 0
-      ;;
-    *)
-      error_exit "Unknown option: $1"
-      ;;
-  esac
-done
+# Convert a directory path to Claude's session storage path
+# /foo/bar → ~/.claude/projects/-foo-bar
+get_session_path() {
+  local dir="${1:-$(pwd)}"
+  local converted
+  # Replace leading / with nothing, then all / with -
+  converted=$(echo "$dir" | sed 's|^/||' | sed 's|/|-|g')
+  echo "$HOME/.claude/projects/-$converted"
+}
 
-# Main logic (skeleton - to be implemented)
-error_exit "No session found"
+# ============================================================
+# Main
+# ============================================================
+
+main() {
+  # Parse arguments
+  JSON_MODE=false
+  DEBUG_MODE=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --json)
+        JSON_MODE=true
+        shift
+        ;;
+      --debug)
+        DEBUG_MODE=true
+        shift
+        ;;
+      --help)
+        show_help
+        exit 0
+        ;;
+      *)
+        error_exit "Unknown option: $1"
+        ;;
+    esac
+  done
+
+  # Main logic (skeleton - to be implemented)
+  error_exit "No session found"
+}
+
+# Only run main if script is executed directly (not sourced)
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+  main "$@"
+fi
